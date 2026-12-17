@@ -5,6 +5,10 @@ android/release.jks
 *.jks
 *.keystore
 
+# --- built artifacts (distributed via GitHub Releases) ---
+*.apk
+*.aab
+
 # --- dependencies / caches ---
 node_modules/
 .npm-cache/
