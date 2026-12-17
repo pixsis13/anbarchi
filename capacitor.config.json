@@ -1,0 +1,14 @@
+{
+  "appId": "com.anbarchi.app",
+  "appName": "انبارچی",
+  "webDir": "www",
+  "backgroundColor": "#f3f7ff",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

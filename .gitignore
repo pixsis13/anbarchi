@@ -1,0 +1,30 @@
+# --- signing material: never commit ---
+keystore/
+android/keystore.properties
+android/release.jks
+*.jks
+*.keystore
+
+# --- dependencies / caches ---
+node_modules/
+.npm-cache/
+
+# --- generated web bundle (rebuilt by scripts/sync-www.js) ---
+www/
+
+# --- android build output ---
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+
+# --- editor / os noise ---
+.DS_Store
+.idea/
+*.iml
+*.log

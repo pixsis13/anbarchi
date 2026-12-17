@@ -1,0 +1,484 @@
+﻿<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f3f7ff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#07111f" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>انبارچی | سیستم انبارداری</title>
+    <meta
+      name="description"
+      content="سیستم مدیریت انبارداری حرفه‌ای و لوکال با قابلیت ساخت، ویرایش و چاپ فاکتور"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script
+      src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+      defer
+    ></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header class="mobile-bar">
+      <div class="mobile-brand">
+        <span class="brand-mark mobile-brand-mark"
+          ><i class="fa-solid fa-warehouse"></i
+        ></span>
+        <div class="mobile-brand-text">
+          <strong>انبارچی</strong>
+          <span id="mobilePageTitle">داشبورد</span>
+        </div>
+      </div>
+      <button
+        class="icon-btn theme-toggle"
+        id="mobileThemeToggle"
+        type="button"
+        aria-label="تغییر تم روشن یا تاریک"
+      >
+        <i class="fa-solid fa-moon"></i>
+      </button>
+    </header>
+
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand-wrap">
+          <div class="brand-mark"><i class="fa-solid fa-warehouse"></i></div>
+          <div>
+            <h1>انبارچی</h1>
+            <small>سیستم انبارداری</small>
+          </div>
+        </div>
+
+        <nav class="nav">
+          <button class="nav-item active" data-target="dashboard" aria-current="page">
+            <span><i class="fa-solid fa-chart-line"></i></span>
+            <span>داشبورد</span>
+          </button>
+          <button class="nav-item" data-target="inventory">
+            <span><i class="fa-solid fa-boxes-stacked"></i></span>
+            <span>کالاها</span>
+          </button>
+          <button class="nav-item" data-target="invoices">
+            <span><i class="fa-solid fa-file-invoice-dollar"></i></span>
+            <span>فاکتورها</span>
+          </button>
+          <button class="nav-item" data-target="settings">
+            <span><i class="fa-solid fa-gear"></i></span>
+            <span>تنظیمات</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-card">
+          <p>وضعیت انبار</p>
+          <strong id="lowStockBadge">0 مورد</strong>
+          <span>سطح مجدد سفارش</span>
+        </div>
+      </aside>
+
+      <main class="main-panel">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">پنل مدیریت</p>
+            <h2 id="pageTitle">داشبورد</h2>
+          </div>
+          <div class="action-group">
+            <button class="ghost-btn theme-toggle" id="themeToggle" type="button">
+              <i class="fa-solid fa-moon"></i>
+              <span>تم تاریک</span>
+            </button>
+            <button class="ghost-btn" id="resetDemoBtn">بازنشانی داده‌ها</button>
+            <button class="primary-btn" id="newInvoiceBtn">فاکتور جدید</button>
+          </div>
+        </header>
+
+        <section id="dashboard" class="page-panel active">
+          <div class="stats-grid">
+            <article class="stat-card accent-purple">
+              <div class="stat-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
+              <div>
+                <label>کل کالاها</label>
+                <strong id="totalProductsStat">0</strong>
+              </div>
+            </article>
+            <article class="stat-card accent-blue">
+              <div class="stat-icon"><i class="fa-solid fa-wallet"></i></div>
+              <div>
+                <label>ارزش موجودی</label>
+                <strong id="inventoryValueStat">0 تومان</strong>
+              </div>
+            </article>
+            <article class="stat-card accent-green">
+              <div class="stat-icon"><i class="fa-solid fa-file-invoice"></i></div>
+              <div>
+                <label>فاکتورها</label>
+                <strong id="invoiceCountStat">0</strong>
+              </div>
+            </article>
+            <article class="stat-card accent-orange">
+              <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <div>
+                <label>سطح مجدد سفارش</label>
+                <strong id="lowStockStat">0</strong>
+              </div>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="panel chart-panel">
+              <div class="panel-header">
+                <h3>نمودار فروش</h3>
+                <span id="monthlyRevenueLabel">ماه جاری</span>
+              </div>
+              <canvas id="salesChart"></canvas>
+            </div>
+
+            <div class="panel quick-panel">
+              <div class="panel-header">
+                <h3>خلاصه سریع</h3>
+              </div>
+              <ul class="summary-list" id="summaryList"></ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="inventory" class="page-panel hidden">
+          <div class="two-column-layout">
+            <div class="panel form-panel">
+              <div class="panel-header">
+                <h3 id="productFormTitle">افزودن کالا</h3>
+              </div>
+
+              <form id="productForm" class="stack-form">
+                <input type="hidden" id="productId" />
+                <div class="input-grid two">
+                  <label>
+                    <span>نام کالا</span>
+                    <input type="text" id="productName" required />
+                  </label>
+                  <label>
+                    <span>کد کالا</span>
+                    <input type="text" id="productSku" required />
+                  </label>
+                </div>
+
+                <div class="input-grid two">
+                  <label>
+                    <span>دسته‌بندی</span>
+                    <input type="text" id="productCategory" placeholder="مثلا لوازم الکترونیکی" />
+                  </label>
+                  <label>
+                    <span>واحد اندازه‌گیری</span>
+                    <input type="text" id="productUnit" value="عدد" />
+                  </label>
+                </div>
+
+                <div class="input-grid two">
+                  <label>
+                    <span>موجودی</span>
+                    <input type="number" id="productStock" min="0" value="0" required inputmode="numeric" />
+                  </label>
+                  <label>
+                    <span>قیمت واحد</span>
+                    <input type="number" id="productPrice" min="0" value="0" required inputmode="decimal" />
+                  </label>
+                </div>
+
+                <div class="input-grid two">
+                  <label>
+                    <span>حداقل موجودی</span>
+                    <input type="number" id="productMinStock" min="0" value="0" inputmode="numeric" />
+                  </label>
+                  <label>
+                    <span>تامین‌کننده</span>
+                    <input type="text" id="productSupplier" />
+                  </label>
+                </div>
+
+                <label>
+                  <span>توضیحات</span>
+                  <textarea id="productDescription" rows="3" placeholder="توضیح کوتاه درباره کالا"></textarea>
+                </label>
+
+                <div class="form-actions">
+                  <button type="submit" class="primary-btn">ذخیره کالا</button>
+                  <button type="button" class="ghost-btn" id="cancelProductEdit">انصراف</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel table-panel">
+              <div class="panel-header">
+                <h3>لیست کالاها</h3>
+                <input type="search" id="inventorySearch" placeholder="جستجوی کالا..." />
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>کالا</th>
+                      <th>دسته</th>
+                      <th>موجودی</th>
+                      <th>قیمت</th>
+                      <th>وضعیت</th>
+                      <th>عملیات</th>
+                    </tr>
+                  </thead>
+                  <tbody id="productTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="invoices" class="page-panel hidden">
+          <div class="invoice-layout">
+            <div class="panel invoice-editor-panel">
+              <div class="panel-header">
+                <h3 id="invoiceFormTitle">ایجاد فاکتور جدید</h3>
+              </div>
+
+              <form id="invoiceForm" class="stack-form">
+                <div class="input-grid two">
+                  <label>
+                    <span>شماره فاکتور</span>
+                    <input type="text" id="invoiceNumber" required />
+                  </label>
+                  <label>
+                    <span>تاریخ</span>
+                    <input type="date" id="invoiceDate" required />
+                  </label>
+                </div>
+
+                <div class="input-grid two">
+                  <label>
+                    <span>نام خریدار</span>
+                    <input type="text" id="customerName" placeholder="نام مشتری / فروشگاه" required />
+                  </label>
+                  <label>
+                    <span>شماره تماس</span>
+                    <input type="tel" id="customerPhone" placeholder="09xxxxxxxxx" />
+                  </label>
+                </div>
+
+                <label>
+                  <span>آدرس</span>
+                  <textarea id="customerAddress" rows="2" placeholder="آدرس کامل مشتری"></textarea>
+                </label>
+
+                <div class="input-grid two">
+                  <label>
+                    <span>وضعیت</span>
+                    <select id="invoiceStatus">
+                      <option value="draft">پیش‌نویس</option>
+                      <option value="paid">پرداخت شده</option>
+                      <option value="pending">در انتظار پرداخت</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>توضیحات</span>
+                    <input type="text" id="invoiceNotes" placeholder="یادداشت فاکتور" />
+                  </label>
+                </div>
+
+                <div class="invoice-item-adder">
+                  <div class="input-grid four">
+                    <label>
+                      <span>کالا</span>
+                      <select id="itemProductSelect"></select>
+                    </label>
+                    <label>
+                      <span>تعداد</span>
+                      <input type="number" id="itemQty" min="1" value="1" inputmode="numeric" />
+                    </label>
+                    <label>
+                      <span>تخفیف</span>
+                      <input type="number" id="itemDiscount" min="0" value="0" inputmode="decimal" />
+                    </label>
+                    <button type="button" class="primary-btn" id="addItemBtn">افزودن</button>
+                  </div>
+                </div>
+
+                <div class="table-wrap compact-table">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>کالا</th>
+                        <th>تعداد</th>
+                        <th>قیمت واحد</th>
+                        <th>تخفیف</th>
+                        <th>جمع</th>
+                        <th>حذف</th>
+                      </tr>
+                    </thead>
+                    <tbody id="invoiceItemsBody"></tbody>
+                  </table>
+                </div>
+
+                <div class="totals-card">
+                  <div class="totals-row">
+                    <span>جمع جزء</span>
+                    <strong id="subtotalValue">0</strong>
+                  </div>
+                  <div class="totals-row">
+                    <span>تخفیف</span>
+                    <strong id="discountValue">0</strong>
+                  </div>
+                  <div class="totals-row">
+                    <span>مالیات</span>
+                    <strong id="taxValue">0</strong>
+                  </div>
+                  <div class="totals-row grand-total">
+                    <span>جمع نهایی</span>
+                    <strong id="grandTotalValue">0</strong>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="primary-btn">ذخیره فاکتور</button>
+                  <button type="button" class="ghost-btn" id="printInvoiceBtn">چاپ</button>
+                  <button type="button" class="ghost-btn danger" id="newInvoiceResetBtn">جدید</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel invoice-list-panel">
+              <div class="panel-header">
+                <h3>لیست فاکتورها</h3>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>شماره</th>
+                      <th>مشتری</th>
+                      <th>تاریخ</th>
+                      <th>جمع</th>
+                      <th>وضعیت</th>
+                      <th>عملیات</th>
+                    </tr>
+                  </thead>
+                  <tbody id="invoiceTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="settings" class="page-panel hidden">
+          <div class="panel settings-panel">
+            <div class="panel-header">
+              <h3>تنظیمات فروشگاه</h3>
+            </div>
+            <form id="settingsForm" class="stack-form">
+              <div class="input-grid two">
+                <label>
+                  <span>نام فروشگاه</span>
+                  <input type="text" id="storeName" required />
+                </label>
+                <label>
+                  <span>نام فروشنده</span>
+                  <input type="text" id="sellerName" required />
+                </label>
+              </div>
+
+              <div class="input-grid two">
+                <label>
+                  <span>شماره تماس</span>
+                  <input type="tel" id="storePhone" required />
+                </label>
+                <label>
+                  <span>ایمیل</span>
+                  <input type="email" id="storeEmail" />
+                </label>
+              </div>
+
+              <label>
+                <span>آدرس</span>
+                <textarea id="storeAddress" rows="3" required></textarea>
+              </label>
+
+              <div class="logo-upload-box">
+                <label>
+                  <span>لوگوی فروشنده</span>
+                  <input type="url" id="storeLogoUrl" placeholder="https://example.com/logo.png" />
+                </label>
+                <label class="upload-file-label">
+                  <span>یا آپلود تصویر</span>
+                  <input type="file" id="storeLogoUpload" accept="image/*" />
+                </label>
+                <div class="logo-preview" id="storeLogoPreviewWrap">
+                  <img id="storeLogoPreview" alt="پیش‌نمایش لوگو" />
+                  <span>پیش‌نمایش</span>
+                </div>
+              </div>
+
+              <div class="input-grid two">
+                <label>
+                  <span>واحد پول</span>
+                  <input type="text" id="currency" value="تومان" />
+                </label>
+                <label>
+                  <span>درصد مالیات</span>
+                  <input type="number" id="taxRate" min="0" max="100" value="9" inputmode="decimal" />
+                </label>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="primary-btn">ذخیره تنظیمات</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="mobile-nav" aria-label="ناوبری اصلی">
+      <button class="nav-item active" data-target="dashboard" aria-current="page">
+        <span class="nav-ico"><i class="fa-solid fa-chart-line"></i></span>
+        <span>داشبورد</span>
+      </button>
+      <button class="nav-item" data-target="inventory">
+        <span class="nav-ico"><i class="fa-solid fa-boxes-stacked"></i></span>
+        <span>کالاها</span>
+      </button>
+      <button class="nav-item" data-target="invoices">
+        <span class="nav-ico"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+        <span>فاکتورها</span>
+      </button>
+      <button class="nav-item" data-target="settings">
+        <span class="nav-ico"><i class="fa-solid fa-gear"></i></span>
+        <span>تنظیمات</span>
+      </button>
+    </nav>
+
+    <div class="print-area" id="printArea" aria-hidden="true"></div>
+
+    <template id="invoiceRowTemplate">
+      <tr>
+        <td class="invoice-number-cell"></td>
+        <td class="customer-name-cell"></td>
+        <td class="date-cell"></td>
+        <td class="amount-cell"></td>
+        <td class="status-cell"></td>
+        <td class="action-cell">
+          <button class="mini-btn edit-invoice-btn">ویرایش</button>
+          <button class="mini-btn danger delete-invoice-btn">حذف</button>
+        </td>
+      </tr>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "anbarchi",
+  "version": "1.0.0",
+  "description": "Anbarchi - local warehouse & invoicing app (Persian, RTL) packaged for Android",
+  "scripts": {
+    "sync:www": "node scripts/sync-www.js",
+    "sync": "node scripts/sync-www.js && cap sync android",
+    "apk:debug": "node scripts/sync-www.js && cap sync android && cd android && gradlew assembleDebug",
+    "apk:release": "node scripts/sync-www.js && cap sync android && cd android && gradlew assembleRelease"
+  },
+  "keywords": ["warehouse", "inventory", "invoicing", "persian", "rtl", "android"],
+  "author": "pixsis13",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/share": "^7.0.4"
+  }
+}
