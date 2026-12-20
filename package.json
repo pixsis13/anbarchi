@@ -1,6 +1,6 @@
 {
   "name": "anbarchi",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Anbarchi - local warehouse & invoicing app (Persian, RTL) packaged for Android",
   "scripts": {
     "sync:www": "node scripts/sync-www.js",

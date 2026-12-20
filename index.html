@@ -7,37 +7,100 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f3f7ff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#07111f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f6f1e6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f141b" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <title>انبارچی | سیستم انبارداری</title>
     <meta
       name="description"
       content="سیستم مدیریت انبارداری حرفه‌ای و لوکال با قابلیت ساخت، ویرایش و چاپ فاکتور"
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffb300'/%3E%3Cpath d='M6 14.5 16 7l10 7.5V25H6z' fill='none' stroke='%23141a22' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M10.5 18h11M10.5 21.5h11' stroke='%23141a22' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="styles.css" />
-    <script
-      src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
-      defer
-    ></script>
-    <script defer src="app.js"></script>
+    <!-- Vendored so the packaged Android app works with no network at all. -->
+    <script src="vendor/chart.umd.js" defer></script>
+    <script src="app.js" defer></script>
   </head>
   <body>
+    <!-- Inline icon sprite: no icon CDN, no network dependency, themed via currentColor. -->
+    <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-logo" viewBox="0 0 24 24">
+        <path d="M3.5 10.2 12 4.2l8.5 6V20H3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+        <path d="M7.5 13.6h9M7.5 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-dashboard" viewBox="0 0 24 24">
+        <path d="M4 20h16M7.5 20v-6M12 20V5M16.5 20v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-boxes" viewBox="0 0 24 24">
+        <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12 4 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-invoice" viewBox="0 0 24 24">
+        <path d="M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <path d="M4 7h9 M19 7h1 M4 17h1 M11 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <circle cx="16" cy="7" r="2.5" fill="none" stroke="currentColor" stroke-width="2" />
+        <circle cx="8" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="2" />
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" />
+        <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24">
+        <path d="M4 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M4 8V6.5A1.5 1.5 0 0 1 5.5 5H16 M15.5 14h2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-clipboard" viewBox="0 0 24 24">
+        <path d="M9 4h6v3H9z M9 5.5H6.5v15h11v-15H15 M9 12h6 M9 16h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24">
+        <path d="M12 4.5 20.5 20h-17z M12 10.5v4 M12 17.4v.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24">
+        <path d="M5 6.5h14v13.5H5z M5 11h14 M9 3.5v4 M15 3.5v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24">
+        <path d="M9.5 6 16 12l-6.5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-chevron-left" viewBox="0 0 24 24">
+        <path d="M14.5 6 8 12l6.5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-double-right" viewBox="0 0 24 24">
+        <path d="M12.5 6 18 12l-5.5 6 M6 6l5.5 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-double-left" viewBox="0 0 24 24">
+        <path d="M11.5 6 6 12l5.5 6 M18 6l-5.5 6 5.5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2" />
+        <path d="M20 20l-4.6-4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-print" viewBox="0 0 24 24">
+        <path d="M7.5 9V4h9v5 M7.5 18H5V9h14v9h-2.5 M7.5 14h9v6h-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="M4.5 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-box" viewBox="0 0 24 24">
+        <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z M4 7.5 12 12l8-4.5 M12 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      </symbol>
+    </svg>
+
+    <a class="skip-link" href="#mainContent">پرش به محتوای اصلی</a>
+
     <header class="mobile-bar">
       <div class="mobile-brand">
-        <span class="brand-mark mobile-brand-mark"
-          ><i class="fa-solid fa-warehouse"></i
-        ></span>
+        <span class="brand-mark mobile-brand-mark">
+          <svg class="ico"><use href="#i-logo"></use></svg>
+        </span>
         <div class="mobile-brand-text">
           <strong>انبارچی</strong>
           <span id="mobilePageTitle">داشبورد</span>
@@ -49,90 +112,98 @@
         type="button"
         aria-label="تغییر تم روشن یا تاریک"
       >
-        <i class="fa-solid fa-moon"></i>
+        <svg class="ico"><use href="#i-moon"></use></svg>
       </button>
     </header>
 
     <div class="app-shell">
       <aside class="sidebar">
         <div class="brand-wrap">
-          <div class="brand-mark"><i class="fa-solid fa-warehouse"></i></div>
+          <div class="brand-mark">
+            <svg class="ico"><use href="#i-logo"></use></svg>
+          </div>
           <div>
-            <h1>انبارچی</h1>
+            <h1>انبار<span>چی</span></h1>
             <small>سیستم انبارداری</small>
           </div>
         </div>
 
-        <nav class="nav">
+        <nav class="nav" aria-label="ناوبری اصلی">
           <button class="nav-item active" data-target="dashboard" aria-current="page">
-            <span><i class="fa-solid fa-chart-line"></i></span>
+            <span class="nav-ico"><svg class="ico"><use href="#i-dashboard"></use></svg></span>
             <span>داشبورد</span>
           </button>
           <button class="nav-item" data-target="inventory">
-            <span><i class="fa-solid fa-boxes-stacked"></i></span>
+            <span class="nav-ico"><svg class="ico"><use href="#i-boxes"></use></svg></span>
             <span>کالاها</span>
           </button>
           <button class="nav-item" data-target="invoices">
-            <span><i class="fa-solid fa-file-invoice-dollar"></i></span>
+            <span class="nav-ico"><svg class="ico"><use href="#i-invoice"></use></svg></span>
             <span>فاکتورها</span>
           </button>
           <button class="nav-item" data-target="settings">
-            <span><i class="fa-solid fa-gear"></i></span>
+            <span class="nav-ico"><svg class="ico"><use href="#i-sliders"></use></svg></span>
             <span>تنظیمات</span>
           </button>
         </nav>
 
-        <div class="sidebar-card">
-          <p>وضعیت انبار</p>
-          <strong id="lowStockBadge">0 مورد</strong>
-          <span>سطح مجدد سفارش</span>
+        <div class="sidebar-foot">
+          <div class="sidebar-card">
+            <p>وضعیت انبار</p>
+            <strong id="lowStockBadge">۰ مورد</strong>
+            <span>زیر حد مجدد سفارش</span>
+          </div>
+          <div class="today-chip" id="todayChip" aria-label="تاریخ امروز"></div>
         </div>
       </aside>
 
-      <main class="main-panel">
+      <main class="main-panel" id="mainContent">
         <header class="topbar">
           <div>
-            <p class="eyebrow">پنل مدیریت</p>
+            <p class="eyebrow">پنل مدیریت <span id="todayLabel"></span></p>
             <h2 id="pageTitle">داشبورد</h2>
           </div>
           <div class="action-group">
             <button class="ghost-btn theme-toggle" id="themeToggle" type="button">
-              <i class="fa-solid fa-moon"></i>
+              <svg class="ico"><use href="#i-moon"></use></svg>
               <span>تم تاریک</span>
             </button>
             <button class="ghost-btn" id="resetDemoBtn">بازنشانی داده‌ها</button>
-            <button class="primary-btn" id="newInvoiceBtn">فاکتور جدید</button>
+            <button class="primary-btn" id="newInvoiceBtn">
+              <svg class="ico"><use href="#i-plus"></use></svg>
+              <span>فاکتور جدید</span>
+            </button>
           </div>
         </header>
 
         <section id="dashboard" class="page-panel active">
           <div class="stats-grid">
-            <article class="stat-card accent-purple">
-              <div class="stat-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
+            <article class="stat-card accent-amber">
+              <div class="stat-icon"><svg class="ico"><use href="#i-boxes"></use></svg></div>
               <div>
                 <label>کل کالاها</label>
-                <strong id="totalProductsStat">0</strong>
+                <strong id="totalProductsStat">۰</strong>
               </div>
             </article>
-            <article class="stat-card accent-blue">
-              <div class="stat-icon"><i class="fa-solid fa-wallet"></i></div>
+            <article class="stat-card accent-teal">
+              <div class="stat-icon"><svg class="ico"><use href="#i-wallet"></use></svg></div>
               <div>
                 <label>ارزش موجودی</label>
-                <strong id="inventoryValueStat">0 تومان</strong>
+                <strong id="inventoryValueStat">۰ تومان</strong>
               </div>
             </article>
-            <article class="stat-card accent-green">
-              <div class="stat-icon"><i class="fa-solid fa-file-invoice"></i></div>
+            <article class="stat-card accent-ink">
+              <div class="stat-icon"><svg class="ico"><use href="#i-clipboard"></use></svg></div>
               <div>
                 <label>فاکتورها</label>
-                <strong id="invoiceCountStat">0</strong>
+                <strong id="invoiceCountStat">۰</strong>
               </div>
             </article>
-            <article class="stat-card accent-orange">
-              <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <article class="stat-card accent-rust">
+              <div class="stat-icon"><svg class="ico"><use href="#i-alert"></use></svg></div>
               <div>
-                <label>سطح مجدد سفارش</label>
-                <strong id="lowStockStat">0</strong>
+                <label>کمبود موجودی</label>
+                <strong id="lowStockStat">۰</strong>
               </div>
             </article>
           </div>
@@ -141,7 +212,7 @@
             <div class="panel chart-panel">
               <div class="panel-header">
                 <h3>نمودار فروش</h3>
-                <span id="monthlyRevenueLabel">ماه جاری</span>
+                <span class="panel-tag" id="monthlyRevenueLabel">ماه جاری</span>
               </div>
               <canvas id="salesChart"></canvas>
             </div>
@@ -223,7 +294,10 @@
             <div class="panel table-panel">
               <div class="panel-header">
                 <h3>لیست کالاها</h3>
-                <input type="search" id="inventorySearch" placeholder="جستجوی کالا..." />
+                <div class="search-field">
+                  <svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg>
+                  <input type="search" id="inventorySearch" placeholder="جستجوی کالا..." aria-label="جستجوی کالا" />
+                </div>
               </div>
               <div class="table-wrap">
                 <table>
@@ -232,7 +306,7 @@
                       <th>کالا</th>
                       <th>دسته</th>
                       <th>موجودی</th>
-                      <th>قیمت</th>
+                      <th id="productPriceHeader">قیمت</th>
                       <th>وضعیت</th>
                       <th>عملیات</th>
                     </tr>
@@ -257,10 +331,67 @@
                     <span>شماره فاکتور</span>
                     <input type="text" id="invoiceNumber" required />
                   </label>
-                  <label>
-                    <span>تاریخ</span>
-                    <input type="date" id="invoiceDate" required />
-                  </label>
+                  <div class="field">
+                    <span class="field-label" id="invoiceDateLabel">تاریخ (شمسی)</span>
+                    <div class="date-field" id="invoiceDateField">
+                      <input
+                        type="text"
+                        id="invoiceDateDisplay"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        placeholder="۱۴۰۵/۰۹/۲۹"
+                        aria-labelledby="invoiceDateLabel"
+                        aria-describedby="invoiceDateError"
+                      />
+                      <!-- Gregorian ISO value stays in the data model so saved invoices keep working. -->
+                      <input type="hidden" id="invoiceDate" />
+                      <button
+                        type="button"
+                        class="icon-btn date-trigger"
+                        id="datePickerTrigger"
+                        aria-label="انتخاب تاریخ از تقویم شمسی"
+                        aria-haspopup="dialog"
+                        aria-expanded="false"
+                        aria-controls="jalaliCalendar"
+                      >
+                        <svg class="ico"><use href="#i-calendar"></use></svg>
+                      </button>
+
+                      <div
+                        class="cal"
+                        id="jalaliCalendar"
+                        role="dialog"
+                        aria-modal="false"
+                        aria-label="تقویم شمسی"
+                        hidden
+                      >
+                        <div class="cal-head">
+                          <button type="button" class="cal-nav" id="calPrevYear" aria-label="سال قبل">
+                            <svg class="ico"><use href="#i-double-right"></use></svg>
+                          </button>
+                          <button type="button" class="cal-nav" id="calPrevMonth" aria-label="ماه قبل">
+                            <svg class="ico"><use href="#i-chevron-right"></use></svg>
+                          </button>
+                          <div class="cal-title" id="calTitle" aria-live="polite"></div>
+                          <button type="button" class="cal-nav" id="calNextMonth" aria-label="ماه بعد">
+                            <svg class="ico"><use href="#i-chevron-left"></use></svg>
+                          </button>
+                          <button type="button" class="cal-nav" id="calNextYear" aria-label="سال بعد">
+                            <svg class="ico"><use href="#i-double-left"></use></svg>
+                          </button>
+                        </div>
+                        <div class="cal-weekdays" aria-hidden="true">
+                          <span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>
+                        </div>
+                        <div class="cal-grid" id="calGrid" role="group" aria-label="روزهای ماه"></div>
+                        <div class="cal-foot">
+                          <button type="button" class="ghost-btn" id="calToday">امروز</button>
+                          <button type="button" class="ghost-btn" id="calClose">بستن</button>
+                        </div>
+                      </div>
+                    </div>
+                    <p class="field-error" id="invoiceDateError" role="alert" hidden></p>
+                  </div>
                 </div>
 
                 <div class="input-grid two">
@@ -308,7 +439,10 @@
                       <span>تخفیف</span>
                       <input type="number" id="itemDiscount" min="0" value="0" inputmode="decimal" />
                     </label>
-                    <button type="button" class="primary-btn" id="addItemBtn">افزودن</button>
+                    <button type="button" class="primary-btn" id="addItemBtn">
+                      <svg class="ico"><use href="#i-plus"></use></svg>
+                      <span>افزودن</span>
+                    </button>
                   </div>
                 </div>
 
@@ -331,25 +465,28 @@
                 <div class="totals-card">
                   <div class="totals-row">
                     <span>جمع جزء</span>
-                    <strong id="subtotalValue">0</strong>
+                    <strong id="subtotalValue">۰</strong>
                   </div>
                   <div class="totals-row">
                     <span>تخفیف</span>
-                    <strong id="discountValue">0</strong>
+                    <strong id="discountValue">۰</strong>
                   </div>
                   <div class="totals-row">
                     <span>مالیات</span>
-                    <strong id="taxValue">0</strong>
+                    <strong id="taxValue">۰</strong>
                   </div>
                   <div class="totals-row grand-total">
                     <span>جمع نهایی</span>
-                    <strong id="grandTotalValue">0</strong>
+                    <strong id="grandTotalValue">۰</strong>
                   </div>
                 </div>
 
                 <div class="form-actions">
                   <button type="submit" class="primary-btn">ذخیره فاکتور</button>
-                  <button type="button" class="ghost-btn" id="printInvoiceBtn">چاپ</button>
+                  <button type="button" class="ghost-btn" id="printInvoiceBtn">
+                    <svg class="ico"><use href="#i-print"></use></svg>
+                    <span>چاپ</span>
+                  </button>
                   <button type="button" class="ghost-btn danger" id="newInvoiceResetBtn">جدید</button>
                 </div>
               </form>
@@ -366,7 +503,7 @@
                       <th>شماره</th>
                       <th>مشتری</th>
                       <th>تاریخ</th>
-                      <th>جمع</th>
+                      <th id="invoiceTotalHeader">جمع</th>
                       <th>وضعیت</th>
                       <th>عملیات</th>
                     </tr>
@@ -448,37 +585,23 @@
 
     <nav class="mobile-nav" aria-label="ناوبری اصلی">
       <button class="nav-item active" data-target="dashboard" aria-current="page">
-        <span class="nav-ico"><i class="fa-solid fa-chart-line"></i></span>
+        <span class="nav-ico"><svg class="ico"><use href="#i-dashboard"></use></svg></span>
         <span>داشبورد</span>
       </button>
       <button class="nav-item" data-target="inventory">
-        <span class="nav-ico"><i class="fa-solid fa-boxes-stacked"></i></span>
+        <span class="nav-ico"><svg class="ico"><use href="#i-boxes"></use></svg></span>
         <span>کالاها</span>
       </button>
       <button class="nav-item" data-target="invoices">
-        <span class="nav-ico"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+        <span class="nav-ico"><svg class="ico"><use href="#i-invoice"></use></svg></span>
         <span>فاکتورها</span>
       </button>
       <button class="nav-item" data-target="settings">
-        <span class="nav-ico"><i class="fa-solid fa-gear"></i></span>
+        <span class="nav-ico"><svg class="ico"><use href="#i-sliders"></use></svg></span>
         <span>تنظیمات</span>
       </button>
     </nav>
 
     <div class="print-area" id="printArea" aria-hidden="true"></div>
-
-    <template id="invoiceRowTemplate">
-      <tr>
-        <td class="invoice-number-cell"></td>
-        <td class="customer-name-cell"></td>
-        <td class="date-cell"></td>
-        <td class="amount-cell"></td>
-        <td class="status-cell"></td>
-        <td class="action-cell">
-          <button class="mini-btn edit-invoice-btn">ویرایش</button>
-          <button class="mini-btn danger delete-invoice-btn">حذف</button>
-        </td>
-      </tr>
-    </template>
   </body>
 </html>

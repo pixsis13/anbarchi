@@ -1,4 +1,5 @@
 ﻿const STORAGE_KEY = 'anbarchi-data-v1';
+const THEME_KEY = 'anbarchi-theme';
 
 // crypto.randomUUID() only exists in secure contexts (https or localhost).
 // This app is usually opened on a phone through the LAN (http://192.168.x.x),
@@ -29,6 +30,243 @@ function esc(value) {
   })[ch]);
 }
 
+/* ==========================================================================
+   Jalali (Persian / Shamsi) calendar
+   Self-contained conversion (no library, no ICU dependency) so the packaged
+   Android app behaves identically everywhere. Dates are stored as Gregorian
+   ISO strings — the same format the app already saved — and every date the
+   user sees or types is Jalali.
+   ========================================================================== */
+
+const JALALI_MONTHS = [
+  'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+  'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند',
+];
+const JALALI_WEEKDAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+const JALALI_MIN_YEAR = 1300;
+const JALALI_MAX_YEAR = 1500;
+
+// Leap-year breakpoints of the 33-year cycle, as used by the standard
+// Jalaali algorithm (Borkowski / jalaali-js).
+const JALALI_BREAKS = [
+  -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181,
+  1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178,
+];
+
+function div(a, b) {
+  return Math.trunc(a / b);
+}
+
+function mod(a, b) {
+  return a - Math.trunc(a / b) * b;
+}
+
+function jalaliCal(jy) {
+  const bl = JALALI_BREAKS.length;
+  const gy = jy + 621;
+  let leapJ = -14;
+  let jp = JALALI_BREAKS[0];
+  let jump = 0;
+
+  if (jy < jp || jy >= JALALI_BREAKS[bl - 1]) {
+    throw new Error(`سال شمسی نامعتبر: ${jy}`);
+  }
+
+  for (let i = 1; i < bl; i += 1) {
+    const jm = JALALI_BREAKS[i];
+    jump = jm - jp;
+    if (jy < jm) break;
+    leapJ = leapJ + div(jump, 33) * 8 + div(mod(jump, 33), 4);
+    jp = jm;
+  }
+
+  let n = jy - jp;
+  leapJ = leapJ + div(n, 33) * 8 + div(mod(n, 33) + 3, 4);
+  if (mod(jump, 33) === 4 && jump - n === 4) leapJ += 1;
+
+  const leapG = div(gy, 4) - div((div(gy, 100) + 1) * 3, 4) - 150;
+  const march = 20 + leapJ - leapG;
+
+  if (jump - n < 6) n = n - jump + div(jump + 4, 33) * 33;
+  let leap = mod(mod(n + 1, 33) - 1, 4);
+  if (leap === -1) leap = 4;
+
+  return { leap, gy, march };
+}
+
+function isLeapJalaliYear(jy) {
+  return jalaliCal(jy).leap === 0;
+}
+
+function jalaliMonthLength(jy, jm) {
+  if (jm <= 6) return 31;
+  if (jm <= 11) return 30;
+  return isLeapJalaliYear(jy) ? 30 : 29;
+}
+
+// Gregorian date → Julian day number
+function g2d(gy, gm, gd) {
+  let d = div((gy + div(gm - 8, 6) + 100100) * 1461, 4)
+    + div(153 * mod(gm + 9, 12) + 2, 5)
+    + gd - 34840408;
+  d = d - div(div(gy + 100100 + div(gm - 8, 6), 100) * 3, 4) + 752;
+  return d;
+}
+
+// Julian day number → Gregorian date
+function d2g(jdn) {
+  let j = 4 * jdn + 139361631;
+  j = j + div(div(4 * jdn + 183187720, 146097) * 3, 4) * 4 - 3908;
+  const i = div(mod(j, 1461), 4) * 5 + 308;
+  const gd = div(mod(i, 153), 5) + 1;
+  const gm = mod(div(i, 153), 12) + 1;
+  const gy = div(j, 1461) - 100100 + div(8 - gm, 6);
+  return { gy, gm, gd };
+}
+
+// Jalali date → Julian day number
+function j2d(jy, jm, jd) {
+  const r = jalaliCal(jy);
+  return g2d(r.gy, 3, r.march) + (jm - 1) * 31 - div(jm, 7) * (jm - 7) + jd - 1;
+}
+
+// 0-based day of year → Jalali month/day
+function jalaliFromDayOfYear(jy, k) {
+  if (k < 186) {
+    return { jy, jm: 1 + div(k, 31), jd: mod(k, 31) + 1 };
+  }
+  const k2 = k - 186;
+  return { jy, jm: 7 + div(k2, 30), jd: mod(k2, 30) + 1 };
+}
+
+// Julian day number → Jalali date
+function d2j(jdn) {
+  let jy = d2g(jdn).gy - 621;
+  let r = jalaliCal(jy);
+  let firstDay = g2d(r.gy, 3, r.march);
+
+  if (jdn < firstDay) {
+    // the date belongs to the previous Jalali year
+    jy -= 1;
+    r = jalaliCal(jy);
+    firstDay = g2d(r.gy, 3, r.march);
+  }
+
+  return jalaliFromDayOfYear(jy, jdn - firstDay);
+}
+
+function gregorianToJalali(gy, gm, gd) {
+  try {
+    return d2j(g2d(gy, gm, gd));
+  } catch (error) {
+    return null;
+  }
+}
+
+function jalaliToGregorian(jy, jm, jd) {
+  return d2g(j2d(jy, jm, jd));
+}
+
+function toFaDigits(value) {
+  return String(value).replace(/\d/g, (digit) => FA_DIGITS[Number(digit)]);
+}
+
+function toEnDigits(value) {
+  return String(value)
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+}
+
+function pad2(value) {
+  return String(value).padStart(2, '0');
+}
+
+function toIsoDate(gy, gm, gd) {
+  return `${String(gy).padStart(4, '0')}-${pad2(gm)}-${pad2(gd)}`;
+}
+
+// ISO date strings are parsed by hand: `new Date('2026-12-20')` is UTC midnight,
+// which is the previous day for anyone west of Greenwich.
+function parseIsoDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
+  if (!match) return null;
+
+  const gy = Number(match[1]);
+  const gm = Number(match[2]);
+  const gd = Number(match[3]);
+  if (gy < 1900 || gy > 2100 || gm < 1 || gm > 12 || gd < 1 || gd > 31) return null;
+
+  const probe = new Date(gy, gm - 1, gd);
+  if (probe.getFullYear() !== gy || probe.getMonth() !== gm - 1 || probe.getDate() !== gd) {
+    return null;
+  }
+  return { gy, gm, gd };
+}
+
+// Local calendar day, not UTC — the old toISOString() version reported the
+// previous day between midnight and 03:30 in Tehran.
+function getTodayDate() {
+  const now = new Date();
+  return toIsoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
+function todayJalali() {
+  const now = new Date();
+  return gregorianToJalali(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
+function formatJalaliNumeric(iso) {
+  const parts = parseIsoDate(iso);
+  const j = parts && gregorianToJalali(parts.gy, parts.gm, parts.gd);
+  if (!j) return '—';
+  return toFaDigits(`${j.jy}/${pad2(j.jm)}/${pad2(j.jd)}`);
+}
+
+function formatJalaliLong(iso) {
+  const parts = parseIsoDate(iso);
+  const j = parts && gregorianToJalali(parts.gy, parts.gm, parts.gd);
+  if (!j) return '—';
+  return `${toFaDigits(j.jd)} ${JALALI_MONTHS[j.jm - 1]} ${toFaDigits(j.jy)}`;
+}
+
+// 0 = شنبه … 6 = جمعه
+function persianWeekdayIndex({ gy, gm, gd }) {
+  return (new Date(gy, gm - 1, gd).getDay() + 1) % 7;
+}
+
+function weekdayNameOfIso(iso) {
+  const parts = parseIsoDate(iso);
+  if (!parts) return '';
+  return JALALI_WEEKDAYS[persianWeekdayIndex(parts)];
+}
+
+// Accepts "۱۴۰۵/۰۹/۲۹", "1405/9/29", "۱۴۰۵-۰۹-۲۹" …
+function parseJalaliInput(text) {
+  const normalized = toEnDigits(String(text ?? ''))
+    .trim()
+    .replace(/[.\-،,]/g, '/')
+    .replace(/\s+/g, '');
+  const match = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(normalized);
+  if (!match) return null;
+
+  const jy = Number(match[1]);
+  const jm = Number(match[2]);
+  const jd = Number(match[3]);
+  if (jy < JALALI_MIN_YEAR || jy > JALALI_MAX_YEAR) return null;
+  if (jm < 1 || jm > 12) return null;
+  if (jd < 1 || jd > jalaliMonthLength(jy, jm)) return null;
+
+  return { jy, jm, jd };
+}
+
+function jalaliInputToIso(text) {
+  const j = parseJalaliInput(text);
+  if (!j) return null;
+  const g = jalaliToGregorian(j.jy, j.jm, j.jd);
+  return toIsoDate(g.gy, g.gm, g.gd);
+}
+
 const defaultState = {
   company: {
     storeName: 'نام فروشگاه شما',
@@ -50,6 +288,7 @@ const ui = {
   pagePanels: document.querySelectorAll('.page-panel'),
   pageTitle: document.getElementById('pageTitle'),
   productTableBody: document.getElementById('productTableBody'),
+  productPriceHeader: document.getElementById('productPriceHeader'),
   inventorySearch: document.getElementById('inventorySearch'),
   productForm: document.getElementById('productForm'),
   productFormTitle: document.getElementById('productFormTitle'),
@@ -68,6 +307,12 @@ const ui = {
   invoiceFormTitle: document.getElementById('invoiceFormTitle'),
   invoiceNumber: document.getElementById('invoiceNumber'),
   invoiceDate: document.getElementById('invoiceDate'),
+  invoiceDateDisplay: document.getElementById('invoiceDateDisplay'),
+  invoiceDateError: document.getElementById('invoiceDateError'),
+  datePickerTrigger: document.getElementById('datePickerTrigger'),
+  calRoot: document.getElementById('jalaliCalendar'),
+  calTitle: document.getElementById('calTitle'),
+  calGrid: document.getElementById('calGrid'),
   customerName: document.getElementById('customerName'),
   customerPhone: document.getElementById('customerPhone'),
   customerAddress: document.getElementById('customerAddress'),
@@ -83,6 +328,7 @@ const ui = {
   taxValue: document.getElementById('taxValue'),
   grandTotalValue: document.getElementById('grandTotalValue'),
   invoiceTableBody: document.getElementById('invoiceTableBody'),
+  invoiceTotalHeader: document.getElementById('invoiceTotalHeader'),
   printInvoiceBtn: document.getElementById('printInvoiceBtn'),
   newInvoiceResetBtn: document.getElementById('newInvoiceResetBtn'),
   newInvoiceBtn: document.getElementById('newInvoiceBtn'),
@@ -108,11 +354,19 @@ const ui = {
   salesChart: document.getElementById('salesChart'),
   monthlyRevenueLabel: document.getElementById('monthlyRevenueLabel'),
   mobilePageTitle: document.getElementById('mobilePageTitle'),
+  todayChip: document.getElementById('todayChip'),
+  todayLabel: document.getElementById('todayLabel'),
   printArea: document.getElementById('printArea'),
 };
 
 let currentInvoiceId = null;
 let salesChartInstance = null;
+
+const cal = {
+  open: false,
+  view: { jy: 1405, jm: 1 },
+  focusDay: 1,
+};
 
 initialize();
 
@@ -121,6 +375,7 @@ function initialize() {
   bindNavigation();
   bindProductForm();
   bindInvoiceForm();
+  bindDateField();
   bindSettingsForm();
   bindSearch();
   bindResetDemo();
@@ -128,6 +383,7 @@ function initialize() {
   bindLogoUpload();
   populateSettings();
   populateItemSelect();
+  renderToday();
   renderAll();
 }
 
@@ -194,6 +450,12 @@ function bindProductForm() {
 function bindInvoiceForm() {
   ui.invoiceForm.addEventListener('submit', (event) => {
     event.preventDefault();
+
+    if (!invoiceDateIsValid()) {
+      showDateError('تاریخ فاکتور را به شمسی وارد کنید — نمونه: ۱۴۰۵/۰۹/۲۹');
+      ui.invoiceDateDisplay.focus();
+      return;
+    }
 
     const draft = collectInvoiceFromForm();
     if (!draft.customerName || !draft.invoiceNumber || draft.items.length === 0) {
@@ -271,6 +533,12 @@ function bindInvoiceForm() {
   });
 
   ui.printInvoiceBtn.addEventListener('click', () => {
+    if (!invoiceDateIsValid()) {
+      showDateError('تاریخ فاکتور را به شمسی وارد کنید — نمونه: ۱۴۰۵/۰۹/۲۹');
+      ui.invoiceDateDisplay.focus();
+      return;
+    }
+
     const draft = collectInvoiceFromForm();
     if (!draft.customerName || draft.items.length === 0) {
       alert('برای چاپ، فاکتور باید حداقل یک کالا داشته باشد.');
@@ -282,6 +550,208 @@ function bindInvoiceForm() {
 
   ui.newInvoiceResetBtn.addEventListener('click', resetInvoiceForm);
 }
+
+/* ------------------------------------------------------- Jalali date field */
+
+function bindDateField() {
+  ui.datePickerTrigger.addEventListener('click', () => {
+    if (cal.open) {
+      closeCalendar();
+    } else {
+      openCalendar();
+    }
+  });
+
+  ui.calGrid.addEventListener('click', (event) => {
+    const day = event.target.closest('.cal-day');
+    if (!day) return;
+    setInvoiceDate(day.dataset.iso);
+    closeCalendar();
+    ui.datePickerTrigger.focus();
+  });
+
+  ui.calGrid.addEventListener('focusin', (event) => {
+    const day = event.target.closest('.cal-day');
+    if (day) cal.focusDay = Number(day.dataset.day);
+  });
+
+  ui.calGrid.addEventListener('keydown', (event) => {
+    const day = event.target.closest('.cal-day');
+    if (!day) return;
+
+    const delta = { ArrowLeft: 1, ArrowRight: -1, ArrowDown: 7, ArrowUp: -7 }[event.key];
+    if (delta) {
+      event.preventDefault();
+      moveFocusByDays(delta);
+      return;
+    }
+
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      cal.focusDay = event.key === 'Home' ? 1 : jalaliMonthLength(cal.view.jy, cal.view.jm);
+      focusCalendarDay(cal.focusDay);
+      return;
+    }
+
+    if (event.key === 'PageUp' || event.key === 'PageDown') {
+      event.preventDefault();
+      shiftCalendarView(event.key === 'PageUp' ? -1 : 1, true);
+    }
+  });
+
+  document.getElementById('calPrevMonth').addEventListener('click', () => shiftCalendarView(-1, false));
+  document.getElementById('calNextMonth').addEventListener('click', () => shiftCalendarView(1, false));
+  document.getElementById('calPrevYear').addEventListener('click', () => shiftCalendarView(-12, false));
+  document.getElementById('calNextYear').addEventListener('click', () => shiftCalendarView(12, false));
+  document.getElementById('calToday').addEventListener('click', () => {
+    setInvoiceDate(getTodayDate());
+    closeCalendar();
+    ui.datePickerTrigger.focus();
+  });
+  document.getElementById('calClose').addEventListener('click', () => {
+    closeCalendar();
+    ui.datePickerTrigger.focus();
+  });
+
+  // typed input: keep the hidden ISO value in sync whenever the text parses
+  ui.invoiceDateDisplay.addEventListener('input', () => {
+    const text = ui.invoiceDateDisplay.value.trim();
+    if (!text) {
+      ui.invoiceDate.value = '';
+      clearDateError();
+      return;
+    }
+
+    const iso = jalaliInputToIso(text);
+    if (iso) {
+      ui.invoiceDate.value = iso;
+      clearDateError();
+    } else {
+      showDateError('تاریخ معتبر نیست — نمونه: ۱۴۰۵/۰۹/۲۹');
+    }
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!cal.open) return;
+    if (ui.calRoot.contains(event.target) || ui.datePickerTrigger.contains(event.target)) return;
+    closeCalendar();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (!cal.open || event.key !== 'Escape') return;
+    closeCalendar();
+    ui.datePickerTrigger.focus();
+  });
+}
+
+function setInvoiceDate(iso) {
+  ui.invoiceDate.value = iso || '';
+  ui.invoiceDateDisplay.value = iso ? formatJalaliNumeric(iso) : '';
+  clearDateError();
+}
+
+function invoiceDateIsValid() {
+  return Boolean(ui.invoiceDate.value) && Boolean(parseJalaliInput(ui.invoiceDateDisplay.value));
+}
+
+function showDateError(message) {
+  ui.invoiceDateError.textContent = message;
+  ui.invoiceDateError.hidden = false;
+  ui.invoiceDateDisplay.setAttribute('aria-invalid', 'true');
+}
+
+function clearDateError() {
+  ui.invoiceDateError.textContent = '';
+  ui.invoiceDateError.hidden = true;
+  ui.invoiceDateDisplay.removeAttribute('aria-invalid');
+}
+
+function openCalendar() {
+  const parts = parseIsoDate(ui.invoiceDate.value) || parseIsoDate(getTodayDate());
+  const j = (parts && gregorianToJalali(parts.gy, parts.gm, parts.gd)) || todayJalali();
+
+  cal.view = { jy: j.jy, jm: j.jm };
+  cal.focusDay = j.jd;
+  renderCalendar();
+
+  ui.calRoot.hidden = false;
+  cal.open = true;
+  ui.datePickerTrigger.setAttribute('aria-expanded', 'true');
+  focusCalendarDay(cal.focusDay);
+}
+
+function closeCalendar() {
+  if (!cal.open) return;
+  ui.calRoot.hidden = true;
+  cal.open = false;
+  ui.datePickerTrigger.setAttribute('aria-expanded', 'false');
+}
+
+function renderCalendar() {
+  const { jy, jm } = cal.view;
+  const monthName = JALALI_MONTHS[jm - 1];
+  const length = jalaliMonthLength(jy, jm);
+  const leading = persianWeekdayIndex(jalaliToGregorian(jy, jm, 1));
+  const todayIso = getTodayDate();
+  const selectedIso = ui.invoiceDate.value;
+
+  ui.calTitle.textContent = `${monthName} ${toFaDigits(jy)}`;
+
+  const cells = [];
+  for (let i = 0; i < leading; i += 1) {
+    cells.push('<span class="cal-pad" aria-hidden="true"></span>');
+  }
+
+  for (let day = 1; day <= length; day += 1) {
+    const g = jalaliToGregorian(jy, jm, day);
+    const iso = toIsoDate(g.gy, g.gm, g.gd);
+    const isToday = iso === todayIso;
+    const isSelected = iso === selectedIso;
+    const label = `${toFaDigits(day)} ${monthName} ${toFaDigits(jy)}${isToday ? ' — امروز' : ''}`;
+    cells.push(
+      `<button type="button" class="cal-day${isToday ? ' is-today' : ''}" data-iso="${iso}" `
+      + `data-day="${day}" aria-selected="${isSelected}" aria-label="${label}">${toFaDigits(day)}</button>`,
+    );
+  }
+
+  ui.calGrid.innerHTML = cells.join('');
+}
+
+function focusCalendarDay(day) {
+  const button = ui.calGrid.querySelector(`.cal-day[data-day="${day}"]`);
+  if (button) button.focus();
+}
+
+function moveFocusByDays(delta) {
+  const target = d2j(j2d(cal.view.jy, cal.view.jm, cal.focusDay) + delta);
+  if (target.jy < JALALI_MIN_YEAR || target.jy > JALALI_MAX_YEAR) return;
+
+  cal.view = { jy: target.jy, jm: target.jm };
+  cal.focusDay = target.jd;
+  renderCalendar();
+  focusCalendarDay(target.jd);
+}
+
+function shiftCalendarView(months, keepFocus) {
+  let { jy, jm } = cal.view;
+  jm += months;
+  while (jm > 12) {
+    jm -= 12;
+    jy += 1;
+  }
+  while (jm < 1) {
+    jm += 12;
+    jy -= 1;
+  }
+  if (jy < JALALI_MIN_YEAR || jy > JALALI_MAX_YEAR) return;
+
+  cal.view = { jy, jm };
+  cal.focusDay = Math.min(cal.focusDay, jalaliMonthLength(jy, jm));
+  renderCalendar();
+  if (keepFocus) focusCalendarDay(cal.focusDay);
+}
+
+/* --------------------------------------------------------------- settings */
 
 function bindSettingsForm() {
   ui.settingsForm.addEventListener('submit', (event) => {
@@ -303,7 +773,7 @@ function bindSettingsForm() {
 }
 
 function bindThemeToggle() {
-  const stored = localStorage.getItem('anbarchi-theme');
+  const stored = localStorage.getItem(THEME_KEY);
   // First run on a phone that is already in system dark mode should not flash white.
   const prefersDark = window.matchMedia
     && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -314,8 +784,10 @@ function bindThemeToggle() {
   document.querySelectorAll('.theme-toggle').forEach((button) => {
     button.addEventListener('click', () => {
       const isDark = document.body.classList.toggle('dark-mode');
-      localStorage.setItem('anbarchi-theme', isDark ? 'dark' : 'light');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
       updateThemeButtonLabel();
+      // the chart reads its colours from the theme tokens
+      renderChart();
     });
   });
 }
@@ -417,9 +889,9 @@ function renderLogoPreview() {
 function updateThemeButtonLabel() {
   const isDark = document.body.classList.contains('dark-mode');
   document.querySelectorAll('.theme-toggle').forEach((button) => {
-    const icon = button.querySelector('i');
+    const icon = button.querySelector('use');
     if (icon) {
-      icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+      icon.setAttribute('href', isDark ? '#i-sun' : '#i-moon');
     }
     const label = button.querySelector('span');
     if (label) {
@@ -427,6 +899,17 @@ function updateThemeButtonLabel() {
     }
     button.setAttribute('aria-pressed', String(isDark));
   });
+}
+
+function renderToday() {
+  const iso = getTodayDate();
+  const long = formatJalaliLong(iso);
+  if (ui.todayChip) {
+    ui.todayChip.textContent = `امروز · ${weekdayNameOfIso(iso)} ${long}`;
+  }
+  if (ui.todayLabel) {
+    ui.todayLabel.textContent = `· ${long}`;
+  }
 }
 
 function renderAll() {
@@ -452,8 +935,8 @@ function renderDashboard() {
 
   const summaryData = [
     { label: 'مجموع فروش', value: `${formatCurrency(getTotalRevenue())}` },
-    { label: 'پیشرفت موجودی', value: `${calculateStockPercent()}%` },
-    { label: 'خروجی امروز', value: `${formatCurrency(getTodayRevenue())}` },
+    { label: 'پیشرفت موجودی', value: `${formatNumber(calculateStockPercent())}٪` },
+    { label: 'فروش امروز', value: `${formatCurrency(getTodayRevenue())}` },
     { label: 'کالاهای کم‌موجود', value: `${formatNumber(lowStockItems)} عدد` },
   ];
 
@@ -471,17 +954,40 @@ function renderDashboard() {
   renderChart();
 }
 
+function emptyRow(colspan, icon, title, hint) {
+  return `
+    <tr>
+      <td colspan="${colspan}" class="cell-empty">
+        <div class="empty-state">
+          <svg class="ico" aria-hidden="true"><use href="#i-${icon}"></use></svg>
+          <strong>${title}</strong>
+          <span>${hint}</span>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
 function renderProducts() {
   const query = ui.inventorySearch.value.trim().toLowerCase();
+  const priceLabel = `قیمت (${state.company.currency})`;
+  if (ui.productPriceHeader) ui.productPriceHeader.textContent = priceLabel;
+
   const filteredProducts = state.products.filter((product) => {
     const haystack = `${product.name} ${product.sku} ${product.category}`.toLowerCase();
     return haystack.includes(query);
   });
 
+  if (!filteredProducts.length) {
+    ui.productTableBody.innerHTML = state.products.length
+      ? emptyRow(6, 'search', 'کالایی با این جستجو پیدا نشد', 'عبارت دیگری را امتحان کنید.')
+      : emptyRow(6, 'box', 'هنوز کالایی ثبت نشده است', 'از فرم کنار، اولین کالا را اضافه کنید.');
+    return;
+  }
+
   ui.productTableBody.innerHTML = filteredProducts
     .map((product) => {
-      const statusClass = product.stock <= product.minStock ? 'low-stock' : '';
-      const statusText = product.stock <= product.minStock ? 'کمبود' : 'پیشرفته';
+      const isLow = product.stock <= product.minStock;
       // data-label feeds the CSS card layout below 560px; cell-title/cell-actions
       // are the cells that render without a label prefix.
       return `
@@ -491,9 +997,9 @@ function renderProducts() {
             <small>${esc(product.sku)}</small>
           </td>
           <td data-label="دسته">${esc(product.category)}</td>
-          <td data-label="موجودی" class="${statusClass}">${formatNumber(product.stock)} ${esc(product.unit)}</td>
-          <td data-label="قیمت">${formatCurrency(product.price)}</td>
-          <td data-label="وضعیت"><span class="status-badge ${product.stock <= product.minStock ? 'status-pending' : 'status-paid'}">${statusText}</span></td>
+          <td data-label="موجودی" class="${isLow ? 'low-stock' : ''}">${formatNumber(product.stock)} ${esc(product.unit)}</td>
+          <td data-label="${esc(priceLabel)}">${formatAmount(product.price)}</td>
+          <td data-label="وضعیت"><span class="status-badge ${isLow ? 'status-pending' : 'status-paid'}">${isLow ? 'کمبود' : 'موجود'}</span></td>
           <td class="cell-actions">
             <button class="mini-btn edit-product-btn" data-id="${esc(product.id)}">ویرایش</button>
             <button class="mini-btn danger delete-product-btn" data-id="${esc(product.id)}">حذف</button>
@@ -513,14 +1019,24 @@ function renderProducts() {
 }
 
 function renderInvoiceList() {
+  const totalLabel = `جمع (${state.company.currency})`;
+  if (ui.invoiceTotalHeader) ui.invoiceTotalHeader.textContent = totalLabel;
+
+  if (!state.invoices.length) {
+    ui.invoiceTableBody.innerHTML = emptyRow(
+      6, 'invoice', 'هنوز فاکتوری صادر نشده است', 'با دکمه «فاکتور جدید» شروع کنید.',
+    );
+    return;
+  }
+
   ui.invoiceTableBody.innerHTML = state.invoices
     .map(
       (invoice) => `
         <tr>
           <td class="cell-title">${esc(invoice.invoiceNumber)}</td>
           <td data-label="مشتری">${esc(invoice.customerName)}</td>
-          <td data-label="تاریخ">${formatDate(invoice.invoiceDate)}</td>
-          <td data-label="جمع">${formatCurrency(invoice.totals.total)}</td>
+          <td data-label="تاریخ">${formatJalaliNumeric(invoice.invoiceDate)}</td>
+          <td data-label="${esc(totalLabel)}">${formatAmount(invoice.totals.total)}</td>
           <td data-label="وضعیت">
             <span class="status-badge ${statusClass(invoice.status)}">${statusLabel(invoice.status)}</span>
           </td>
@@ -657,16 +1173,17 @@ function resetInvoiceForm() {
   currentInvoiceId = null;
   setCurrentDraftItems([]);
   ui.invoiceForm.reset();
-  ui.invoiceDate.value = getTodayDate();
+  setInvoiceDate(getTodayDate());
   ui.invoiceStatus.value = 'draft';
   ui.invoiceFormTitle.textContent = 'ایجاد فاکتور جدید';
+  closeCalendar();
   refreshInvoiceItemsTable();
   refreshInvoiceTotals();
 }
 
 function openInvoiceForm() {
   ui.invoiceNumber.value = generateInvoiceNumber();
-  ui.invoiceDate.value = getTodayDate();
+  setInvoiceDate(getTodayDate());
   ui.customerName.value = '';
   ui.customerPhone.value = '';
   ui.customerAddress.value = '';
@@ -683,7 +1200,7 @@ function openInvoiceForEditing(invoiceId) {
 
   currentInvoiceId = invoiceId;
   ui.invoiceNumber.value = invoice.invoiceNumber;
-  ui.invoiceDate.value = invoice.invoiceDate;
+  setInvoiceDate(parseIsoDate(invoice.invoiceDate) ? invoice.invoiceDate : getTodayDate());
   ui.customerName.value = invoice.customerName;
   ui.customerPhone.value = invoice.customerPhone;
   ui.customerAddress.value = invoice.customerAddress;
@@ -784,57 +1301,97 @@ function generateInvoiceNumber() {
   return `INV-${numeric}`;
 }
 
+/* ------------------------------------------------------------------ chart */
+
 function chartIsNarrow() {
   return window.innerWidth < 640;
 }
 
 function applyResponsiveTicks(chart) {
   const narrow = chartIsNarrow();
-  chart.options.scales.x.ticks.font = { size: narrow ? 10 : 12 };
+  chart.options.scales.x.ticks.font = { size: narrow ? 11 : 12, family: 'Vazirmatn, sans-serif' };
   chart.options.scales.x.ticks.maxTicksLimit = narrow ? 4 : 12;
-  chart.options.scales.y.ticks.font = { size: narrow ? 10 : 12 };
+  chart.options.scales.y.ticks.font = { size: narrow ? 11 : 12, family: 'Vazirmatn, sans-serif' };
   chart.options.scales.y.ticks.maxTicksLimit = narrow ? 4 : 8;
 }
 
+function themeColor(name, fallback) {
+  const value = getComputedStyle(document.body).getPropertyValue(name).trim();
+  return value || fallback;
+}
+
+function withAlpha(hex, alpha) {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!match) return hex;
+  const int = parseInt(match[1], 16);
+  return `rgba(${(int >> 16) & 255}, ${(int >> 8) & 255}, ${int & 255}, ${alpha})`;
+}
+
+// The chart shows the twelve Jalali months of one year: the year of the most
+// recent invoice, or the current year when nothing has been sold yet.
+function chartJalaliYear() {
+  let latest = '';
+  state.invoices.forEach((invoice) => {
+    const parts = parseIsoDate(invoice.invoiceDate);
+    if (!parts) return;
+    const iso = toIsoDate(parts.gy, parts.gm, parts.gd);
+    if (iso > latest) latest = iso;
+  });
+
+  if (!latest) return todayJalali().jy;
+  const parts = parseIsoDate(latest);
+  return gregorianToJalali(parts.gy, parts.gm, parts.gd).jy;
+}
+
 function renderChart() {
-  // Chart.js comes from a CDN; on flaky mobile data it can fail to load and
-  // must not take the rest of the dashboard down with it.
+  // Chart.js is vendored locally, but a broken file must not take the rest of
+  // the dashboard down with it.
   if (typeof Chart === 'undefined') {
     showChartFallback();
     return;
   }
 
-  const revenueByMonth = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const year = chartJalaliYear();
+  const revenueByMonth = new Array(12).fill(0);
   state.invoices.forEach((invoice) => {
-    const date = new Date(invoice.invoiceDate);
-    const monthIndex = date.getMonth();
-    if (!Number.isNaN(monthIndex)) {
-      revenueByMonth[monthIndex] += Number(invoice.totals.total || 0);
-    }
+    const parts = parseIsoDate(invoice.invoiceDate);
+    if (!parts) return;
+    const j = gregorianToJalali(parts.gy, parts.gm, parts.gd);
+    if (!j || j.jy !== year) return;
+    revenueByMonth[j.jm - 1] += Number(invoice.totals?.total || 0);
   });
 
-  const labels = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
   const currencyUnit = state.company.currency;
+  const amber = themeColor('--amber', '#ffb300');
+  const amberDeep = themeColor('--amber-deep', '#d98c00');
+  const ink = themeColor('--ink', '#141a22');
+  const muted = themeColor('--muted', '#5f5747');
+  const line = themeColor('--line', '#ddd2bc');
+
+  const dataset = {
+    label: 'درآمد ماهانه',
+    data: revenueByMonth,
+    backgroundColor: withAlpha(amber, 0.6),
+    borderColor: amberDeep,
+    borderWidth: 1.5,
+    borderRadius: 6,
+    borderSkipped: false,
+  };
 
   if (salesChartInstance) {
-    salesChartInstance.data.labels = labels;
-    salesChartInstance.data.datasets[0].data = revenueByMonth;
+    salesChartInstance.data.labels = JALALI_MONTHS;
+    salesChartInstance.data.datasets[0] = dataset;
+    salesChartInstance.options.scales.x.ticks.color = muted;
+    salesChartInstance.options.scales.y.ticks.color = muted;
+    salesChartInstance.options.scales.y.grid.color = line;
     applyResponsiveTicks(salesChartInstance);
     salesChartInstance.update();
   } else {
     salesChartInstance = new Chart(ui.salesChart, {
       type: 'bar',
       data: {
-        labels,
-        datasets: [{
-          label: 'درآمد ماهانه',
-          data: revenueByMonth,
-          backgroundColor: 'rgba(79, 70, 229, 0.3)',
-          borderRadius: 10,
-          borderSkipped: false,
-          borderColor: 'rgba(79, 70, 229, 0.8)',
-          borderWidth: 1,
-        }],
+        labels: JALALI_MONTHS,
+        datasets: [dataset],
       },
       options: {
         responsive: true,
@@ -852,13 +1409,16 @@ function renderChart() {
             ticks: {
               autoSkip: true,
               maxRotation: 0,
-              font: { size: 12 },
+              color: muted,
+              font: { size: 12, family: 'Vazirmatn, sans-serif' },
             },
           },
           y: {
+            grid: { color: line },
             ticks: {
               maxTicksLimit: 8,
-              font: { size: 12 },
+              color: muted,
+              font: { size: 12, family: 'Vazirmatn, sans-serif' },
               callback: (value) => formatCurrency(value).replace(currencyUnit, '').trim(),
             },
           },
@@ -868,7 +1428,7 @@ function renderChart() {
     applyResponsiveTicks(salesChartInstance);
   }
 
-  ui.monthlyRevenueLabel.textContent = `${new Date().toLocaleDateString('fa-IR', { month: 'long' })} ${new Date().getFullYear()}`;
+  ui.monthlyRevenueLabel.textContent = `سال ${toFaDigits(year)}`;
 }
 
 function showChartFallback() {
@@ -893,6 +1453,8 @@ window.addEventListener('resize', () => {
     }
   }, 200);
 });
+
+/* -------------------------------------------------------------- analytics */
 
 function getTotalRevenue() {
   return state.invoices.reduce((sum, invoice) => sum + Number(invoice.totals.total || 0), 0);
@@ -929,6 +1491,8 @@ function statusLabel(status) {
   }[status] || 'پیش‌نویس';
 }
 
+/* ------------------------------------------------------------------ print */
+
 // Android's WebView has no print handler, so window.print() is a silent no-op
 // inside the packaged app. There we write a self-contained invoice file and hand
 // it to the system share sheet (Chrome -> Print, or any messaging/PDF app).
@@ -959,11 +1523,11 @@ function printInvoice(invoice) {
 }
 
 const INVOICE_PRINT_CSS = `
-  body { margin: 0; padding: 24px; background: #fff; color: #111827;
+  body { margin: 0; padding: 24px; background: #fff; color: #141a22;
          font-family: "Vazirmatn", "Segoe UI", Tahoma, sans-serif; }
   .print-invoice { max-width: 800px; margin: 0 auto; }
   .p-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
-            border-bottom: 2px solid #e5e7eb; padding-bottom: 14px; margin-bottom: 16px; }
+            border-bottom: 2px solid #141a22; padding-bottom: 14px; margin-bottom: 16px; }
   .p-brand-wrap { display: flex; align-items: center; gap: 12px; }
   .p-logo { width: 84px; height: 60px; object-fit: contain; border: 1px solid #e5e7eb;
             border-radius: 10px; background: #f8fafc; display: grid; place-items: center;
@@ -977,7 +1541,7 @@ const INVOICE_PRINT_CSS = `
   th { background: #f8fafc; font-weight: 700; }
   .p-totals { margin-top: 14px; display: grid; gap: 6px; font-size: 13px; }
   .p-totals > div { display: flex; justify-content: space-between; }
-  .p-grand { border-top: 2px solid #e5e7eb; padding-top: 8px; font-size: 17px; font-weight: 800; }
+  .p-grand { border-top: 2px solid #141a22; padding-top: 8px; font-size: 17px; font-weight: 800; }
 `;
 
 async function shareInvoiceFile(plugins, markup, invoice) {
@@ -1051,7 +1615,7 @@ function generateInvoiceHtml(invoice) {
 
       <div class="p-boxes">
         <div class="p-box"><strong>شماره فاکتور:</strong> ${esc(invoice.invoiceNumber)}</div>
-        <div class="p-box"><strong>تاریخ:</strong> ${formatDate(invoice.invoiceDate)}</div>
+        <div class="p-box"><strong>تاریخ:</strong> ${formatJalaliLong(invoice.invoiceDate)}</div>
         <div class="p-box"><strong>نام مشتری:</strong> ${esc(invoice.customerName)}</div>
         <div class="p-box"><strong>شماره تماس:</strong> ${esc(invoice.customerPhone) || '---'}</div>
       </div>
@@ -1082,6 +1646,8 @@ function generateInvoiceHtml(invoice) {
   `;
 }
 
+/* ------------------------------------------------------------- persistence */
+
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
@@ -1108,22 +1674,17 @@ function formatNumber(value) {
   return new Intl.NumberFormat('fa-IR').format(Number(value || 0));
 }
 
-function formatDate(dateString) {
-  const parsed = dateString ? new Date(dateString) : new Date();
-  return parsed.toLocaleDateString('fa-IR', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
-function getTodayDate() {
-  return new Date().toISOString().slice(0, 10);
+// Table cells drop the currency unit — the unit lives in the column header so
+// amounts stay on one line instead of wrapping under the number.
+function formatAmount(value) {
+  return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 })
+    .format(Number(value || 0));
 }
 
 window.addEventListener('DOMContentLoaded', () => {
   resetInvoiceForm();
   populateSettings();
+  renderToday();
   renderAll();
 });
 
@@ -1135,7 +1696,8 @@ window.addEventListener('storage', () => {
 
 function ensureProductReferenceValid() {
   state.invoices.forEach((invoice) => {
-    invoice.items = invoice.items.filter((item) => item.productId && state.products.some((product) => product.id === item.productId) || !item.productId);
+    invoice.items = invoice.items.filter((item) => !item.productId
+      || state.products.some((product) => product.id === item.productId));
   });
 }
 
